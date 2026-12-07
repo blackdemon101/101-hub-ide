@@ -1,0 +1,26 @@
+name: hub_101_ide
+description: 101 HUB IDE by black demon - Universal Android Studio, Autonomous AI Environment, Multi-Language Code Runner, Root/PRoot/Chroot/Termux/Shizuku Terminal, Giant Cyber Security Suite, Android System Lab, API/DB/Git Studios, and Web Inspector.
+publish_to: 'none'
+version: 3.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  shared_preferences: ^2.3.3
+  path_provider: ^2.1.5
+  file_picker: ^8.1.4
+  permission_handler: ^11.3.1
+  webview_flutter: ^4.10.0
+  flutter_markdown: ^0.7.4+3
+  archive: ^3.6.1
+  path: ^1.9.0
+  crypto: ^3.0.6
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo_101.jpg
