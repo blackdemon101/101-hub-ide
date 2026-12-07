@@ -10,6 +10,10 @@
   <img src="https://img.shields.io/badge/Languages-22%2B-white?style=flat-square&labelColor=black">
   <img src="https://img.shields.io/badge/Developer-Black_Demon-white?style=flat-square&labelColor=black">
   <img src="https://img.shields.io/badge/Organization-101_HUB-white?style=flat-square&labelColor=black">
+  <br><br>
+  <a href="https://github.com/blackdemon101/101-hub-ide/releases/latest">
+    <img src="https://img.shields.io/badge/Download_APK-v3.0.0_Release-white?style=for-the-badge&logo=android&logoColor=black&labelColor=black" alt="Download Latest APK">
+  </a>
 </div>
 
 ---
@@ -98,9 +102,13 @@ Python • JavaScript (Node.js) • TypeScript (`tsx` / `ts-node` / `bun` / `den
 
 ---
 
+## Installation & Releases
+
+Prebuilt signed release APKs (`101-HUB-IDE-v3.0.0-release.apk`) with verified `SHA-256` checksums are published directly in [GitHub Releases](https://github.com/blackdemon101/101-hub-ide/releases).
+
 ## Automated APK Build (CI/CD)
 
-Every push to `main` or `master` triggers the GitHub Actions pipeline defined in `.github/workflows/build.yml`, generating the release APK (`101-hub-ide-apk`):
+Every push to `main`, `master`, or version tag (`v*`) triggers the GitHub Actions pipeline defined in `.github/workflows/build.yml`, generating the release APK (`101-hub-ide-apk`):
 
 1. Initializes Android platform scaffolding via `flutter create --platforms=android --org com.blackdemon --project-name hub_101_ide .`
 2. Configures Android permissions (`INTERNET`, `ACCESS_WIFI_STATE`, `MANAGE_EXTERNAL_STORAGE`, `QUERY_ALL_PACKAGES`, `FOREGROUND_SERVICE`), SDK targets (`minSdk 24`, `targetSdk 35`, `compileSdk 36`), launcher icons from `assets/logo_101.jpg`, and `native_android/MainActivity.kt`.
