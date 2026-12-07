@@ -1,0 +1,162 @@
+name: Build 101 HUB IDE APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: 'stable'
+          cache: true
+
+      - name: Generate Android platform files
+        run: |
+          flutter create --platforms=android --org com.blackdemon --project-name hub_101_ide .
+          rm -rf test
+
+      - name: Apply Android permissions, app label, launcher icon, Gradle config, and Kotlin code
+        run: |
+          python3 - << 'PYEOF'
+          import os, re, shutil, glob
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              manifest = f.read()
+
+          perms = [
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_NETWORK_STATE",
+              "android.permission.ACCESS_WIFI_STATE",
+              "android.permission.CHANGE_WIFI_STATE",
+              "android.permission.ACCESS_FINE_LOCATION",
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.READ_EXTERNAL_STORAGE",
+              "android.permission.WRITE_EXTERNAL_STORAGE",
+              "android.permission.MANAGE_EXTERNAL_STORAGE",
+              "android.permission.READ_MEDIA_IMAGES",
+              "android.permission.READ_MEDIA_VIDEO",
+              "android.permission.READ_MEDIA_AUDIO",
+              "android.permission.QUERY_ALL_PACKAGES",
+              "android.permission.FOREGROUND_SERVICE",
+              "android.permission.WAKE_LOCK",
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.REQUEST_INSTALL_PACKAGES",
+          ]
+          perm_block = "\n".join(f'    <uses-permission android:name="{p}"/>' for p in perms if p not in manifest)
+          if perm_block:
+              manifest = manifest.replace("<application", perm_block + "\n    <application", 1)
+
+          manifest = re.sub(r'android:label="[^"]*"', 'android:label="101 HUB IDE"', manifest)
+
+          extra_attrs = []
+          if 'android:usesCleartextTraffic' not in manifest:
+              extra_attrs.append('android:usesCleartextTraffic="true"')
+          if 'android:requestLegacyExternalStorage' not in manifest:
+              extra_attrs.append('android:requestLegacyExternalStorage="true"')
+          if 'android:extractNativeLibs' not in manifest:
+              extra_attrs.append('android:extractNativeLibs="true"')
+          if extra_attrs:
+              manifest = manifest.replace("<application", "<application\n        " + "\n        ".join(extra_attrs), 1)
+
+          with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(manifest)
+
+          wrapper_path = "android/gradle/wrapper/gradle-wrapper.properties"
+          if os.path.exists(wrapper_path):
+              with open(wrapper_path, "r", encoding="utf-8") as f:
+                  w = f.read()
+              w = re.sub(r'distributionUrl=.*', 'distributionUrl=https\\\\://services.gradle.org/distributions/gradle-8.9-all.zip', w)
+              with open(wrapper_path, "w", encoding="utf-8") as f:
+                  f.write(w)
+
+          for settings_path in ["android/settings.gradle.kts", "android/settings.gradle"]:
+              if os.path.exists(settings_path):
+                  with open(settings_path, "r", encoding="utf-8") as f:
+                      s = f.read()
+                  s = re.sub(r'(com\.android\.application["\']?\)?\s+version\s+["\'])[^"\']+(["\'])', r'\g<1>8.6.0\g<2>', s)
+                  with open(settings_path, "w", encoding="utf-8") as f:
+                      f.write(s)
+
+          gradle_props = "android/gradle.properties"
+          if os.path.exists(gradle_props):
+              with open(gradle_props, "r", encoding="utf-8") as f:
+                  props = f.read()
+              if "android.suppressUnsupportedCompileSdk" not in props:
+                  props += "\nandroid.suppressUnsupportedCompileSdk=35,36\n"
+                  with open(gradle_props, "w", encoding="utf-8") as f:
+                      f.write(props)
+
+          for gradle_path in ["android/app/build.gradle.kts", "android/app/build.gradle"]:
+              if os.path.exists(gradle_path):
+                  with open(gradle_path, "r", encoding="utf-8") as f:
+                      g = f.read()
+                  g = re.sub(r'compileSdk\s*=\s*\S+', 'compileSdk = 36', g)
+                  g = re.sub(r'compileSdkVersion\s+\S+', 'compileSdkVersion 36', g)
+                  g = re.sub(r'compileSdk\s+(?!=)\S+', 'compileSdk 36', g)
+                  g = re.sub(r'minSdk\s*=\s*\S+', 'minSdk = 24', g)
+                  g = re.sub(r'minSdkVersion\s+\S+', 'minSdkVersion 24', g)
+                  g = re.sub(r'minSdk\s+(?!=)\S+', 'minSdk 24', g)
+                  g = re.sub(r'targetSdk\s*=\s*\S+', 'targetSdk = 35', g)
+                  g = re.sub(r'targetSdkVersion\s+\S+', 'targetSdkVersion 35', g)
+                  g = re.sub(r'targetSdk\s+(?!=)\S+', 'targetSdk 35', g)
+
+                  if gradle_path.endswith(".kts"):
+                      g += '\nconfigurations.all {\n    resolutionStrategy {\n        force("androidx.core:core:1.15.0")\n        force("androidx.core:core-ktx:1.15.0")\n        force("androidx.activity:activity:1.9.3")\n        force("androidx.activity:activity-ktx:1.9.3")\n        force("androidx.browser:browser:1.8.0")\n        force("androidx.webkit:webkit:1.12.1")\n    }\n}\n'
+                  else:
+                      g += "\nconfigurations.all {\n    resolutionStrategy {\n        force 'androidx.core:core:1.15.0'\n        force 'androidx.core:core-ktx:1.15.0'\n        force 'androidx.activity:activity:1.9.3'\n        force 'androidx.activity:activity-ktx:1.9.3'\n        force 'androidx.browser:browser:1.8.0'\n        force 'androidx.webkit:webkit:1.12.1'\n    }\n}\n"
+
+                  with open(gradle_path, "w", encoding="utf-8") as f:
+                      f.write(g)
+
+          targets = glob.glob("android/app/src/main/kotlin/**/MainActivity.kt", recursive=True)
+          if not targets:
+              raise RuntimeError("Generated MainActivity.kt not found")
+          shutil.copyfile("native_android/MainActivity.kt", targets[0])
+          print("Copied MainActivity.kt to", targets[0])
+
+          try:
+              from PIL import Image
+              icon_src = Image.open("assets/logo_101.jpg").convert("RGBA")
+              sizes = {
+                  "mipmap-mdpi": 48,
+                  "mipmap-hdpi": 72,
+                  "mipmap-xhdpi": 96,
+                  "mipmap-xxhdpi": 144,
+                  "mipmap-xxxhdpi": 192,
+              }
+              for folder, sz in sizes.items():
+                  out_dir = os.path.join("android/app/src/main/res", folder)
+                  os.makedirs(out_dir, exist_ok=True)
+                  icon_src.resize((sz, sz), Image.LANCZOS).save(os.path.join(out_dir, "ic_launcher.png"))
+              print("Generated launcher icons from assets/logo_101.jpg")
+          except Exception as e:
+              print("Icon resize skipped:", e)
+          PYEOF
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 101-hub-ide-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
