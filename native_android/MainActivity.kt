@@ -712,11 +712,11 @@ class MainActivity : FlutterActivity() {
             outThread.start()
             errThread.start()
 
-            @Volatile var timedOut = false
+            val timedOut = java.util.concurrent.atomic.AtomicBoolean(false)
             val watchdog = Thread {
                 try {
                     Thread.sleep(timeoutSec.coerceIn(5, 600) * 1000L)
-                    timedOut = true
+                    timedOut.set(true)
                     process.destroy()
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         process.destroyForcibly()
@@ -731,7 +731,7 @@ class MainActivity : FlutterActivity() {
             outThread.join(1500)
             errThread.join(1500)
 
-            if (timedOut) {
+            if (timedOut.get()) {
                 stderrSb.append("\n[Command timed out after ${timeoutSec}s]")
             }
 
